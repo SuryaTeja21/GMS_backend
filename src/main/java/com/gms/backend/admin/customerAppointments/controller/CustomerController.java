@@ -2,6 +2,7 @@ package com.gms.backend.admin.customerAppointments.controller;
 
 import com.gms.backend.admin.customerAppointments.dto.CreateCustomerDto;
 import com.gms.backend.admin.customerAppointments.dto.CustomerDto;
+import com.gms.backend.admin.customerAppointments.dto.DropdownDto;
 import com.gms.backend.admin.customerAppointments.service.CustomerService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,32 +17,57 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CustomerController {
 
-    private final CustomerService service;
+    private final CustomerService customerService;
 
+    /**
+     * Create Customer
+     */
     @PostMapping
-    public ResponseEntity<CustomerDto> create(@Valid @RequestBody CreateCustomerDto dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createCustomer(dto));
+    public ResponseEntity<CustomerDto> createCustomer(
+            @Valid @RequestBody CreateCustomerDto dto) {
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(customerService.createCustomer(dto));
     }
 
+    /**
+     * Customer Table Data
+     */
     @GetMapping
-    public ResponseEntity<List<CustomerDto>> list() {
-        return ResponseEntity.ok(service.listAll());
+    public ResponseEntity<List<CustomerDto>> getAllCustomers() {
+
+        return ResponseEntity.ok(
+                customerService.getAllCustomers()
+        );
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<CustomerDto> get(@PathVariable Long id) {
-        return ResponseEntity.ok(service.getCustomer(id));
+    /**
+     * Customer Dropdown
+     */
+    @GetMapping("/dropdown")
+    public ResponseEntity<List<DropdownDto>> getCustomerDropdown() {
+
+        return ResponseEntity.ok(
+                customerService.getCustomerDropdown()
+        );
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<CustomerDto> update(@PathVariable Long id, @Valid @RequestBody CreateCustomerDto dto) {
-        return ResponseEntity.ok(service.updateCustomer(id, dto));
+    
+    @GetMapping("/search")
+    public ResponseEntity<List<CustomerDto>> searchCustomers(
+            @RequestParam String query) {
+
+        return ResponseEntity.ok(
+                customerService.searchCustomers(query)
+        );
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        service.deleteCustomer(id);
-        return ResponseEntity.noContent().build();
+    @GetMapping("/export")
+    public ResponseEntity<List<CustomerDto>> exportCustomers() {
+
+        return ResponseEntity.ok(
+                customerService.exportCustomers()
+        );
     }
 }
-

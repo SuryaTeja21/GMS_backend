@@ -2,69 +2,186 @@ package com.gms.backend.admin.customerAppointments.service;
 
 import com.gms.backend.admin.customerAppointments.dto.AppointmentDto;
 import com.gms.backend.admin.customerAppointments.dto.CreateAppointmentDto;
+import com.gms.backend.admin.customerAppointments.dto.DropdownDto;
+import com.gms.backend.admin.customerAppointments.dto.SummaryDto;
 import com.gms.backend.admin.customerAppointments.entity.Appointment;
 import com.gms.backend.admin.customerAppointments.entity.CustomerEntity;
 import com.gms.backend.admin.customerAppointments.repository.AppointmentRepository;
-import jakarta.transaction.Transactional;
+import com.gms.backend.admin.customerAppointments.repository.CustomerRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class AppointmentService {
 
-    private final AppointmentRepository repo;
+    private final AppointmentRepository appointmentRepository;
+    private final CustomerRepository customerRepository;
     private final CustomerService customerService;
 
-    @Transactional
-    public AppointmentDto createAppointment(CreateAppointmentDto dto) {
-        CustomerEntity customer = customerService.findEntity(dto.getCustomerId());
-        Appointment a = new Appointment();
-        a.setCustomer(customer);
-        a.setAppointmentTime(dto.getAppointmentTime());
-        a.setNotes(dto.getNotes());
-        a.setStatus(dto.getStatus() == null ? "SCHEDULED" : dto.getStatus());
-        Appointment saved = repo.save(a);
-        return toDto(saved);
+    public AppointmentDto createAppointment(
+            CreateAppointmentDto dto) {
+
+        CustomerEntity customer =
+                customerRepository.findById(dto.getCustomerId())
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Customer not found"
+                                ));
+
+        Appointment appointment =
+                new Appointment();
+
+        appointment.setCustomer(customer);
+        appointment.setBranchName(dto.getBranchName());
+        appointment.setService(dto.getService());
+        appointment.setAppointmentDate(dto.getAppointmentDate());
+        appointment.setAppointmentTime(dto.getAppointmentTime());
+        appointment.setStatus(
+                Appointment.Status.SCHEDULED
+        );
+
+        Appointment saved =
+                appointmentRepository.save(appointment);
+
+        customerService
+                .incrementAppointmentCount(customer.getId());
+
+        return mapToDto(saved);
     }
 
-    public AppointmentDto getAppointment(Long id) {
-        return repo.findById(id).map(this::toDto).orElseThrow(() -> new RuntimeException("Appointment not found: " + id));
+    public List<AppointmentDto> getAllAppointments() {
+
+        return appointmentRepository.findAll()
+                .stream()
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
     }
 
-    @Transactional
-    public AppointmentDto updateAppointment(Long id, CreateAppointmentDto dto) {
-        Appointment a = repo.findById(id).orElseThrow(() -> new RuntimeException("Appointment not found: " + id));
-        if (!a.getCustomer().getId().equals(dto.getCustomerId())) {
-            CustomerEntity customer = customerService.findEntity(dto.getCustomerId());
-            a.setCustomer(customer);
+
+
+    public SummaryDto getSummary() {
+
+        long totalCustomers =
+                customerRepository.count();
+
+        long totalAppointments =
+                appointmentRepository.count();
+
+        long scheduled =
+                appointmentRepository
+                        .countByStatus(
+                                Appointment.Status.SCHEDULED
+                        );
+
+        long completed =
+                appointmentRepository
+                        .countByStatus(
+                                Appointment.Status.COMPLETED
+                        );
+
+        return new SummaryDto(
+                totalCustomers,
+                totalAppointments,
+                scheduled,
+                completed
+        );
+    }
+
+    public List<DropdownDto> getBranchDropdown() {
+
+        return Arrays.asList(
+
+                new DropdownDto(
+                        1L,
+                        "Mumbai Central"
+                ),
+
+                new DropdownDto(
+                        2L,
+                        "Chennai Marina"
+                ),
+
+                new DropdownDto(
+                        3L,
+                        "Hyderabad Showroom"
+                )
+        );
+    }
+
+    public AppointmentDto cancelAppointment(
+            Long appointmentId) {
+
+        Appointment appointment =
+                appointmentRepository.findById(appointmentId)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Appointment not found"
+                                ));
+
+        if (appointment.getStatus() ==
+                Appointment.Status.COMPLETED) {
+
+            throw new RuntimeException(
+                    "Completed appointment cannot be cancelled"
+            );
         }
-        a.setAppointmentTime(dto.getAppointmentTime());
-        a.setNotes(dto.getNotes());
-        a.setStatus(dto.getStatus() == null ? a.getStatus() : dto.getStatus());
-        Appointment saved = repo.save(a);
-        return toDto(saved);
+
+        if (appointment.getStatus() ==
+                Appointment.Status.CANCELLED) {
+
+            throw new RuntimeException(
+                    "Appointment already cancelled"
+            );
+        }
+
+        appointment.setStatus(
+                Appointment.Status.CANCELLED
+        );
+
+        Appointment saved =
+                appointmentRepository.save(appointment);
+
+        return mapToDto(saved);
     }
 
-    @Transactional
-    public void deleteAppointment(Long id) {
-        repo.deleteById(id);
+    public List<AppointmentDto> searchAppointments(String query) {
+
+        return appointmentRepository
+                .searchByBranchOrService(query)
+                .stream()
+                .map(this::mapToDto)
+                .toList();
     }
 
-    public List<AppointmentDto> listByCustomer(Long customerId) {
-        CustomerEntity customer = customerService.findEntity(customerId);
-        return repo.findByCustomer(customer).stream().map(this::toDto).collect(Collectors.toList());
+    public List<AppointmentDto> exportAppointments() {
+
+        return appointmentRepository
+                .findAll()
+                .stream()
+                .map(this::mapToDto)
+                .toList();
     }
 
-    public List<AppointmentDto> listAll() {
-        return repo.findAll().stream().map(this::toDto).collect(Collectors.toList());
-    }
+    private AppointmentDto mapToDto(
+            Appointment appointment) {
 
-    private AppointmentDto toDto(Appointment a) {
-        return new AppointmentDto(a.getId(), a.getCustomer().getId(), a.getAppointmentTime(), a.getStatus(), a.getNotes(), a.getCreatedAt());
+        return new AppointmentDto(
+                appointment.getId(),
+                appointment.getCustomer().getId(),
+                appointment.getCustomer().getName(),
+                appointment.getBranchName(),
+                appointment.getService(),
+                appointment.getAppointmentDate(),
+                appointment.getAppointmentTime(),
+                appointment.getStatus().name()
+
+        );
     }
 }
-

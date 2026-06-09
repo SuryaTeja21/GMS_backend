@@ -1,25 +1,31 @@
 package com.gms.backend.admin.customerAppointments.dto;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.OffsetDateTime;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 @Getter
 @Setter
 @NoArgsConstructor
 public class CreateAppointmentDto {
 
-    @NotNull
+    @NotNull(message = "Customer is required")
     private Long customerId;
 
-    @NotNull
-    private OffsetDateTime appointmentTime;
+    @NotBlank(message = "Branch is required")
+    private String branchName;
 
-    private String notes;
+    @NotBlank(message = "Service is required")
+    private String service;
 
-    private String status;
+    @NotNull(message = "Appointment date is required")
+    private LocalDate appointmentDate;
+
+    @NotNull(message = "Appointment time is required")
+    private LocalTime appointmentTime;
 }
-

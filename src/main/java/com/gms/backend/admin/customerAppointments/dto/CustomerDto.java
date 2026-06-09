@@ -5,18 +5,27 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.OffsetDateTime;
+import java.time.LocalDate;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class CustomerDto {
-    private Long id;
-    private String firstName;
-    private String lastName;
-    private String email;
-    private String phone;
-    private OffsetDateTime createdAt;
-}
 
+    private Long id;
+
+    private String name;
+
+    private String vehicle;
+
+    private String phone;
+
+    private String email;
+
+    private Integer appointments;
+
+    private LocalDate lastVisit;
+
+    private String status;
+}

@@ -5,7 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.OffsetDateTime;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 @Entity
 @Table(name = "admin_appointments")
@@ -14,25 +15,37 @@ import java.time.OffsetDateTime;
 @NoArgsConstructor
 public class Appointment {
 
+    public enum Status {
+        SCHEDULED,
+        COMPLETED,
+        CANCELLED
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "customer_id", nullable = false)
+    @JoinColumn(
+            name = "customer_id",
+            nullable = false,
+            foreignKey = @ForeignKey(name = "fk_appointment_customer")
+    )
     private CustomerEntity customer;
 
-    @Column(name = "appointment_time", nullable = false)
-    private OffsetDateTime appointmentTime;
+    @Column(nullable = false, length = 100)
+    private String branchName;
 
-    @Column(name = "status", nullable = false)
-    private String status;
+    @Column(nullable = false, length = 100)
+    private String service;
 
-    @Column(name = "notes")
-    private String notes;
+    @Column(nullable = false)
+    private LocalDate appointmentDate;
 
-    @Column(name = "created_at", nullable = false)
-    private OffsetDateTime createdAt = OffsetDateTime.now();
+    @Column(nullable = false)
+    private LocalTime appointmentTime;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Status status = Status.SCHEDULED;
 }
-

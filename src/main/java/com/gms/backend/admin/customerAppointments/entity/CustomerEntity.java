@@ -5,9 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.OffsetDateTime;
-import java.util.ArrayList;
-import java.util.List;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "admin_customers")
@@ -16,30 +14,34 @@ import java.util.List;
 @NoArgsConstructor
 public class CustomerEntity {
 
+    public enum Status {
+        ACTIVE,
+        INACTIVE
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "first_name", nullable = false)
-    private String firstName;
+    @Column(name = "customer_name", nullable = false, length = 100)
+    private String name;
 
-    @Column(name = "last_name")
-    private String lastName;
+    @Column(nullable = false, length = 100)
+    private String vehicle;
 
-    @Column(nullable = false, unique = true)
-    private String email;
-
-    @Column(name = "phone")
+    @Column(nullable = false, length = 20)
     private String phone;
 
-    @Column(name = "created_at", nullable = false)
-    private OffsetDateTime createdAt = OffsetDateTime.now();
+    @Column(nullable = false, unique = true, length = 100)
+    private String email;
 
-    @Column(name = "updated_at")
-    private OffsetDateTime updatedAt;
+    @Column(nullable = false)
+    private Integer appointments = 0;
 
-    @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Appointment> appointments = new ArrayList<>();
+    @Column
+    private LocalDate lastVisit;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Status status = Status.ACTIVE;
 }
-

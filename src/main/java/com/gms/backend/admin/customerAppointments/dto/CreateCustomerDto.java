@@ -11,15 +11,15 @@ import lombok.Setter;
 @NoArgsConstructor
 public class CreateCustomerDto {
 
-    @NotBlank
-    private String firstName;
+    @NotBlank(message = "Customer name is required")
+    private String name;
 
-    private String lastName;
+    @NotBlank(message = "Vehicle is required")
+    private String vehicle;
 
-    @NotBlank
-    @Email
-    private String email;
-
+    @NotBlank(message = "Phone is required")
     private String phone;
-}
 
+    @Email(message = "Invalid email")
+    private String email;
+}
