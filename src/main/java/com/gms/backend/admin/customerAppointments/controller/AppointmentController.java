@@ -2,7 +2,6 @@ package com.gms.backend.admin.customerAppointments.controller;
 
 import com.gms.backend.admin.customerAppointments.dto.AppointmentDto;
 import com.gms.backend.admin.customerAppointments.dto.CreateAppointmentDto;
-import com.gms.backend.admin.customerAppointments.dto.CustomerDto;
 import com.gms.backend.admin.customerAppointments.dto.DropdownDto;
 import com.gms.backend.admin.customerAppointments.dto.SummaryDto;
 import com.gms.backend.admin.customerAppointments.service.AppointmentService;
