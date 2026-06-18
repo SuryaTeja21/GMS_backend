@@ -35,12 +35,6 @@ public class Organization {
 
     private String address;
 
-    private String city;
-
-    private String state;
-
-    private String country;
-
     private String status;
 
     private LocalDateTime createdAt;

@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@SuppressWarnings("all")
 public class OrganizationService {
 
     private final OrganizationRepository organizationRepository;
@@ -35,61 +36,106 @@ public class OrganizationService {
         response.setTotalBranches(
                 branchRepository.count());
 
-        double totalRevenue = revenueRepository.findAll()
-                .stream()
-                .mapToDouble(r ->
-                        r.getAnnualRevenue() == null ? 0 :
-                                r.getAnnualRevenue())
-                .sum();
+        Double totalRevenue = revenueRepository.getTotalRevenueSum();
+        response.setTotalRevenue(totalRevenue != null ? totalRevenue : 0.0);
 
-        response.setTotalRevenue(totalRevenue);
-
-        double complianceRate = complianceRepository.findAll()
-                .stream()
-                .mapToDouble(c ->
-                        c.getCompliancePercentage() == null ? 0 :
-                                c.getCompliancePercentage())
-                .average()
-                .orElse(0);
-
-        response.setComplianceRate(complianceRate);
+        Double complianceRate = complianceRepository.getAverageCompliancePercentage();
+        response.setComplianceRate(complianceRate != null ? complianceRate : 0.0);
 
         return response;
     }
 
     public List<OrganizationResponse> getOrganizations() {
-
-        return organizationRepository.findAll()
+        List<Organization> organizations = organizationRepository.findAll();
+        
+        java.util.Map<Long, Long> branchCounts = branchRepository.countBranchesGroupedByOrganization()
                 .stream()
-                .map(this::mapToResponse)
+                .collect(Collectors.toMap(
+                        arr -> (Long) arr[0],
+                        arr -> (Long) arr[1],
+                        (v1, v2) -> v1
+                ));
+
+        java.util.Map<Long, Long> employeeCounts = employeeRepository.countEmployeesGroupedByOrganization()
+                .stream()
+                .collect(Collectors.toMap(
+                        arr -> (Long) arr[0],
+                        arr -> (Long) arr[1],
+                        (v1, v2) -> v1
+                ));
+
+        java.util.Map<Long, Double> revenues = revenueRepository.getRevenuesGroupedByOrganization()
+                .stream()
+                .collect(Collectors.toMap(
+                        arr -> (Long) arr[0],
+                        arr -> (Double) arr[1],
+                        (v1, v2) -> v1
+                ));
+
+        return organizations.stream()
+                .map(org -> mapToResponseWithBulkData(org, branchCounts, employeeCounts, revenues))
                 .collect(Collectors.toList());
     }
 
     public List<OrganizationResponse> searchOrganizations(
             String keyword) {
+        List<Organization> organizations = organizationRepository
+                .findByOrganizationNameContainingIgnoreCase(keyword);
 
-        return organizationRepository
-                .findByOrganizationNameContainingIgnoreCase(keyword)
+        java.util.Map<Long, Long> branchCounts = branchRepository.countBranchesGroupedByOrganization()
                 .stream()
-                .map(this::mapToResponse)
+                .collect(Collectors.toMap(
+                        arr -> (Long) arr[0],
+                        arr -> (Long) arr[1],
+                        (v1, v2) -> v1
+                ));
+
+        java.util.Map<Long, Long> employeeCounts = employeeRepository.countEmployeesGroupedByOrganization()
+                .stream()
+                .collect(Collectors.toMap(
+                        arr -> (Long) arr[0],
+                        arr -> (Long) arr[1],
+                        (v1, v2) -> v1
+                ));
+
+        java.util.Map<Long, Double> revenues = revenueRepository.getRevenuesGroupedByOrganization()
+                .stream()
+                .collect(Collectors.toMap(
+                        arr -> (Long) arr[0],
+                        arr -> (Double) arr[1],
+                        (v1, v2) -> v1
+                ));
+
+        return organizations.stream()
+                .map(org -> mapToResponseWithBulkData(org, branchCounts, employeeCounts, revenues))
                 .collect(Collectors.toList());
     }
 
-    public void createOrganization(
+    public OrganizationResponse createOrganization(
             OrganizationRequest request) {
 
-        if (organizationRepository
-                .existsByOrganizationCode(
-                        request.getOrganizationCode())) {
+        String code = request.getOrganizationCode();
+        if (code == null || code.trim().isEmpty()) {
+            long count = organizationRepository.count();
+            long nextNum = count + 1;
+            do {
+                code = String.format("ORG%03d", nextNum++);
+            } while (organizationRepository.existsByOrganizationCode(code));
+        }
 
-            throw new RuntimeException(
-                    "Organization Code already exists");
+        if (organizationRepository.existsByOrganizationCode(code)) {
+            throw new RuntimeException("Organization Code already exists");
         }
 
         Organization organization = new Organization();
 
-        organization.setOrganizationCode(
-                request.getOrganizationCode());
+        organization.setOrganizationCode(code);
+
+        if (request.getUuid() != null && !request.getUuid().trim().isEmpty()) {
+            organization.setUuid(request.getUuid());
+        } else {
+            organization.setUuid(java.util.UUID.randomUUID().toString());
+        }
 
         organization.setOrganizationName(
                 request.getOrganizationName());
@@ -103,16 +149,11 @@ public class OrganizationService {
         organization.setAddress(
                 request.getAddress());
 
-        organization.setCity(
-                request.getCity());
-
-        organization.setState(
-                request.getState());
-
-        organization.setCountry(
-                request.getCountry());
-
-        organization.setStatus("ACTIVE");
+        if (request.getStatus() != null && !request.getStatus().trim().isEmpty()) {
+            organization.setStatus(request.getStatus().toUpperCase());
+        } else {
+            organization.setStatus("ACTIVE");
+        }
 
         organization.setCreatedAt(
                 LocalDateTime.now());
@@ -123,10 +164,7 @@ public class OrganizationService {
         Organization saved =
                 organizationRepository.save(organization);
 
-       /* saveAudit(
-                "CREATE",
-                "ORGANIZATION",
-                saved.getOrganizationId());*/
+        return mapToResponse(saved);
     }
 
     public OrganizationResponse getOrganizationById(
@@ -142,7 +180,7 @@ public class OrganizationService {
         return mapToResponse(organization);
     }
 
-    public void updateOrganization(
+    public OrganizationResponse updateOrganization(
             Long organizationId,
             OrganizationRequest request) {
 
@@ -152,6 +190,12 @@ public class OrganizationService {
                         .orElseThrow(() ->
                                 new RuntimeException(
                                         "Organization Not Found"));
+
+        if (request.getUuid() != null && !request.getUuid().trim().isEmpty()) {
+            organization.setUuid(request.getUuid());
+        } else if (organization.getUuid() == null || organization.getUuid().trim().isEmpty()) {
+            organization.setUuid(java.util.UUID.randomUUID().toString());
+        }
 
         organization.setOrganizationName(
                 request.getOrganizationName());
@@ -165,25 +209,17 @@ public class OrganizationService {
         organization.setAddress(
                 request.getAddress());
 
-        organization.setCity(
-                request.getCity());
-
-        organization.setState(
-                request.getState());
-
-        organization.setCountry(
-                request.getCountry());
+        if (request.getStatus() != null && !request.getStatus().trim().isEmpty()) {
+            organization.setStatus(request.getStatus().toUpperCase());
+        }
 
         organization.setUpdatedAt(
                 LocalDateTime.now());
 
-        organizationRepository.save(
+        Organization saved = organizationRepository.save(
                 organization);
 
-        /*saveAudit(
-                "UPDATE",
-                "ORGANIZATION",
-                organizationId);*/
+        return mapToResponse(saved);
     }
 
     public OrganizationSettingsResponse
@@ -215,6 +251,7 @@ public class OrganizationService {
         return response;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void deleteOrganization(
             Long organizationId) {
 
@@ -225,18 +262,36 @@ public class OrganizationService {
                                 new RuntimeException(
                                         "Organization Not Found"));
 
-        organization.setStatus("INACTIVE");
+        // Hard delete all associated records
+        settingsRepository.deleteByOrganizationId(organizationId);
+        branchRepository.deleteByOrganizationId(organizationId);
+        employeeRepository.deleteByOrganizationId(organizationId);
+        revenueRepository.deleteByOrganizationId(organizationId);
+        complianceRepository.deleteByOrganizationId(organizationId);
+
+        // Hard delete the organization itself
+        organizationRepository.delete(organization);
+    }
+
+    public OrganizationResponse changeOrganizationStatus(
+            Long organizationId,
+            String status) {
+
+        Organization organization =
+                organizationRepository.findById(
+                                organizationId)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Organization Not Found"));
+
+        organization.setStatus(status);
 
         organization.setUpdatedAt(
                 LocalDateTime.now());
 
-        organizationRepository.save(
-                organization);
+        Organization saved = organizationRepository.save(organization);
 
-        /*saveAudit(
-                "DELETE",
-                "ORGANIZATION",
-                organizationId);*/
+        return mapToResponse(saved);
     }
 
 
@@ -255,6 +310,9 @@ public class OrganizationService {
         response.setOrganizationName(
                 organization.getOrganizationName());
 
+        response.setUuid(
+                organization.getUuid());
+
         response.setGstNumber(
                 organization.getGstNumber());
 
@@ -263,6 +321,9 @@ public class OrganizationService {
 
         response.setStatus(
                 organization.getStatus());
+
+        response.setAddress(
+                organization.getAddress());
 
         response.setBranchCount(
                 branchRepository.countByOrganizationId(
@@ -283,7 +344,51 @@ public class OrganizationService {
         return response;
     }
 
-   /* private void saveAudit(
+    private OrganizationResponse mapToResponseWithBulkData(
+            Organization organization,
+            java.util.Map<Long, Long> branchCounts,
+            java.util.Map<Long, Long> employeeCounts,
+            java.util.Map<Long, Double> revenues) {
+
+        OrganizationResponse response = new OrganizationResponse();
+
+        response.setOrganizationId(
+                organization.getOrganizationId());
+
+        response.setOrganizationCode(
+                organization.getOrganizationCode());
+
+        response.setOrganizationName(
+                organization.getOrganizationName());
+
+        response.setUuid(
+                organization.getUuid());
+
+        response.setGstNumber(
+                organization.getGstNumber());
+
+        response.setFinancialYear(
+                organization.getFinancialYear());
+
+        response.setStatus(
+                organization.getStatus());
+
+        response.setAddress(
+                organization.getAddress());
+
+        response.setBranchCount(
+                branchCounts.getOrDefault(organization.getOrganizationId(), 0L));
+
+        response.setEmployeeCount(
+                employeeCounts.getOrDefault(organization.getOrganizationId(), 0L));
+
+        response.setRevenue(
+                revenues.getOrDefault(organization.getOrganizationId(), 0.0));
+
+        return response;
+    }
+
+    /* private void saveAudit(
             String action,
             String entity,
             Long entityId) {
@@ -297,15 +402,23 @@ public class OrganizationService {
         audit.setCreatedAt(LocalDateTime.now());
 
         auditLogRepository.save(audit);
-    }*/
+    } */
 
-    public void exportOrganizations() {
+    public byte[] exportOrganizations() {
         List<Organization> organizations =
                 organizationRepository.findAll();
 
-        System.out.println(
-                "Exporting Organizations : "
-                        + organizations.size());
+        StringBuilder csv = new StringBuilder("Organization ID,Code,Name,GST,Financial Year,Status\n");
+        for (Organization org : organizations) {
+            csv.append(String.format("%d,%s,%s,%s,%s,%s\n",
+                    org.getOrganizationId(),
+                    org.getOrganizationCode() != null ? org.getOrganizationCode() : "",
+                    org.getOrganizationName() != null ? org.getOrganizationName() : "",
+                    org.getGstNumber() != null ? org.getGstNumber() : "",
+                    org.getFinancialYear() != null ? org.getFinancialYear() : "",
+                    org.getStatus() != null ? org.getStatus() : ""));
+        }
+        return csv.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
     }
 
     public void updateOrganizationSettings(
@@ -345,4 +458,4 @@ public class OrganizationService {
                 "ORGANIZATION",
                 organizationId);*/
     }
-    }
+}

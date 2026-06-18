@@ -4,7 +4,9 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "branch_master")
+@Table(name = "branch_master", indexes = {
+    @Index(name = "idx_branch_org_id", columnList = "organizationId")
+})
 @Getter
 @Setter
 @NoArgsConstructor

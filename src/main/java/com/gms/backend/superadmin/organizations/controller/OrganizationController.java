@@ -47,13 +47,11 @@ public class OrganizationController {
 
     // 4. Create Organization
     @PostMapping
-    public ResponseEntity<String> createOrganization(
+    public ResponseEntity<OrganizationResponse> createOrganization(
             @RequestBody OrganizationRequest request) {
 
-        organizationService.createOrganization(request);
-
         return ResponseEntity.ok(
-                "Organization Created Successfully");
+                organizationService.createOrganization(request));
     }
 
     // 5. View Organization Details
@@ -67,14 +65,12 @@ public class OrganizationController {
 
     // 6. Update Organization
     @PutMapping("/{id}")
-    public ResponseEntity<String> updateOrganization(
+    public ResponseEntity<OrganizationResponse> updateOrganization(
             @PathVariable Long id,
             @RequestBody OrganizationRequest request) {
 
-        organizationService.updateOrganization(id, request);
-
         return ResponseEntity.ok(
-                "Organization Updated Successfully");
+                organizationService.updateOrganization(id, request));
     }
 
     // 7. Get Organization Settings
@@ -109,13 +105,25 @@ public class OrganizationController {
                 "Organization Deleted Successfully");
     }
 
+    // 9b. Change Status
+    @PutMapping("/{id}/status")
+    public ResponseEntity<OrganizationResponse> changeStatus(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, String> body) {
+        String status = body.get("status");
+        return ResponseEntity.ok(
+                organizationService.changeOrganizationStatus(id, status));
+    }
+
     // 10. Export Organizations
     @GetMapping("/export/excel")
-    public ResponseEntity<String> exportOrganizations() {
+    public ResponseEntity<byte[]> exportOrganizations() {
 
-        organizationService.exportOrganizations();
+        byte[] bytes = organizationService.exportOrganizations();
 
-        return ResponseEntity.ok(
-                "Organization Export Generated Successfully");
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=organizations.csv")
+                .contentType(org.springframework.http.MediaType.parseMediaType("application/csv"))
+                .body(bytes);
     }
 }

@@ -7,10 +7,9 @@ public class OrganizationRequest {
 
     private String organizationCode;
     private String organizationName;
+    private String uuid;
     private String gstNumber;
     private String financialYear;
     private String address;
-    private String city;
-    private String state;
-    private String country;
+    private String status;
 }
