@@ -6,7 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-@Repository
+@Repository("dashboardItemRepository")
 public interface ItemRepository extends JpaRepository<Item, Long> {
 
     List<Item> findByCurrentStockLessThanEqualAndCurrentStockGreaterThan(
