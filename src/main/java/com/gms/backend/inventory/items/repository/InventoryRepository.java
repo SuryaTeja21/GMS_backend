@@ -1,6 +1,6 @@
 package com.gms.backend.inventory.items.repository;
 
-import com.gms.backend.inventory.items.entity.InventoryItem;
+import com.gms.backend.inventory.items.Entity.InventoryItem;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

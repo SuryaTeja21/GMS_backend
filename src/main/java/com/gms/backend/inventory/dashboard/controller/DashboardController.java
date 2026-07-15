@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController("inventoryDashboardController")
 @RequestMapping("/api/inventory/dashboard")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class DashboardController {
 
     private final DashboardService dashboardService;

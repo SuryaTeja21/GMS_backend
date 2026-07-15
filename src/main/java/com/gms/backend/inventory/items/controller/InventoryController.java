@@ -2,7 +2,7 @@ package com.gms.backend.inventory.items.controller;
 
 import com.gms.backend.inventory.items.dto.InventoryRequestDTO;
 import com.gms.backend.inventory.items.dto.InventorySummaryDTO;
-import com.gms.backend.inventory.items.entity.InventoryItem;
+import com.gms.backend.inventory.items.Entity.InventoryItem;
 import com.gms.backend.inventory.items.service.InventoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -11,7 +11,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/inventory")
-@CrossOrigin("*")
 @RequiredArgsConstructor
 public class InventoryController {
 

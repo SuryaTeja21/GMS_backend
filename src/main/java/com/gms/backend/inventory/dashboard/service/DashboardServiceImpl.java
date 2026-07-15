@@ -2,7 +2,6 @@ package com.gms.backend.inventory.dashboard.service;
 
 import com.gms.backend.inventory.dashboard.repository.InventoryItemRepository;
 import com.gms.backend.inventory.dashboard.repository.NotificationRepository;
-import com.gms.backend.inventory.dashboard.service.DashboardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

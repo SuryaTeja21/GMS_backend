@@ -215,10 +215,10 @@ public class ReportService {
 
         String sql = """
                 SELECT
-                SUM(CASE WHEN DATEDIFF(CURDATE(), received_date) <= 30 THEN 1 ELSE 0 END),
-                SUM(CASE WHEN DATEDIFF(CURDATE(), received_date) BETWEEN 31 AND 60 THEN 1 ELSE 0 END),
-                SUM(CASE WHEN DATEDIFF(CURDATE(), received_date) BETWEEN 61 AND 180 THEN 1 ELSE 0 END),
-                SUM(CASE WHEN DATEDIFF(CURDATE(), received_date) > 180 THEN 1 ELSE 0 END)
+                COALESCE(SUM(CASE WHEN DATEDIFF(CURDATE(), received_date) <= 30 THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN DATEDIFF(CURDATE(), received_date) BETWEEN 31 AND 60 THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN DATEDIFF(CURDATE(), received_date) BETWEEN 61 AND 180 THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN DATEDIFF(CURDATE(), received_date) > 180 THEN 1 ELSE 0 END), 0)
                 FROM stock_batches
                 """;
 

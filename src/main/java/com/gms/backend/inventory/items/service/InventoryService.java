@@ -2,7 +2,7 @@ package com.gms.backend.inventory.items.service;
 
 import com.gms.backend.inventory.items.dto.InventoryRequestDTO;
 import com.gms.backend.inventory.items.dto.InventorySummaryDTO;
-import com.gms.backend.inventory.items.entity.InventoryItem;
+import com.gms.backend.inventory.items.Entity.InventoryItem;
 import com.gms.backend.inventory.items.repository.InventoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

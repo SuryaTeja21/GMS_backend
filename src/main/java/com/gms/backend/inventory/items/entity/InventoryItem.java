@@ -1,4 +1,4 @@
-package com.gms.backend.inventory.items.entity;
+package com.gms.backend.inventory.items.Entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
