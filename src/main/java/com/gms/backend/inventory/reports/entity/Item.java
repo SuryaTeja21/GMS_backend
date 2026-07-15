@@ -5,7 +5,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 
-@Entity
+@Entity(name = "ItemReports")
 @Table(name = "items")
 @Getter
 @Setter

@@ -6,7 +6,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-@Entity
+@Entity(name = "InventoryItemItems")
 @Table(name = "inventory_items")
 @Data
 public class InventoryItem {
