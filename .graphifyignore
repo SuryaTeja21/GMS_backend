@@ -1,0 +1,8 @@
+*.md
+*.txt
+*.xml
+*.json
+target/
+.git/
+.idea/
+.vscode/

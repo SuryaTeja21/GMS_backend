@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-@RestController
+@RestController("superadminSystemconfigSystemConfigurationController")
 @RequestMapping("/api/v1/config")
 @RequiredArgsConstructor
 public class SystemConfigurationController {
@@ -15,9 +15,13 @@ public class SystemConfigurationController {
 
     @GetMapping("/general")
     public ResponseEntity<?> getGeneral() {
-
-        return ResponseEntity.ok(
-                service.getGeneral());
+        try {
+            return ResponseEntity.ok(
+                    service.getGeneral());
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body("Error: " + e.getMessage());
+        }
     }
 
     @PatchMapping("/general")
@@ -50,6 +54,14 @@ public class SystemConfigurationController {
                 service.getBackup());
     }
 
+    @PatchMapping("/backup")
+    public ResponseEntity<?> updateBackup(
+            @RequestBody SystemConfigurationDTO dto) {
+
+        return ResponseEntity.ok(
+                service.updateBackup(dto));
+    }
+
     @PostMapping("/backup/trigger")
     public ResponseEntity<?> triggerBackup() {
 
@@ -66,6 +78,14 @@ public class SystemConfigurationController {
                 service.getWorkflows());
     }
 
+    @PatchMapping("/workflows")
+    public ResponseEntity<?> updateWorkflows(
+            @RequestBody SystemConfigurationDTO dto) {
+
+        return ResponseEntity.ok(
+                service.updateWorkflows(dto));
+    }
+
     @GetMapping("/integrations")
     public ResponseEntity<?> getIntegrations() {
 
@@ -73,20 +93,28 @@ public class SystemConfigurationController {
                 service.getIntegrations());
     }
 
+    @PatchMapping("/integrations")
+    public ResponseEntity<?> updateIntegrations(
+            @RequestBody SystemConfigurationDTO dto) {
+
+        return ResponseEntity.ok(
+                service.updateIntegrations(dto));
+    }
+
     @PostMapping("/email/test")
     public ResponseEntity<?> testEmail(
-            @RequestParam String email) {
+            @RequestBody java.util.Map<String, String> payload) {
 
-        service.sendTestEmail(email);
+        service.sendTestEmail(payload);
 
         return ResponseEntity.ok("Email Sent");
     }
 
     @PostMapping("/sms/test")
     public ResponseEntity<?> testSms(
-            @RequestParam String mobile) {
+            @RequestBody java.util.Map<String, String> payload) {
 
-        service.sendTestSms(mobile);
+        service.sendTestSms(payload);
 
         return ResponseEntity.ok("SMS Sent");
     }

@@ -6,7 +6,7 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Repository;
 
-@Repository
+@Repository("superadminSystemconfigConfigRepository")
 @Transactional
 public class ConfigRepository {
 
@@ -14,16 +14,46 @@ public class ConfigRepository {
     private EntityManager entityManager;
 
     public SystemSetting getSystemSetting() {
-
-        return entityManager.createQuery(
-                        "FROM SystemSetting",
+        java.util.List<SystemSetting> list = entityManager.createQuery(
+                        "FROM SuperadminSystemconfigSystemSetting",
                         SystemSetting.class)
                 .setMaxResults(1)
-                .getSingleResult();
+                .getResultList();
+
+        if (list.isEmpty()) {
+            SystemSetting defaultSetting = SystemSetting.builder()
+                    .systemName("GarageOS by Mantha Tech")
+                    .supportEmail("support@garageos.com")
+                    .timeZone("IST")
+                    .dateFormat("DD/MM/YYYY")
+                    .dataRetentionPeriod(7)
+                    .enableAutoUpdates(true)
+                    .sendMaintenanceNotifications(true)
+                    .enableDebugMode(false)
+                    .sessionTimeout(30)
+                    .maxConcurrentSessions(2)
+                    .failedLoginAttempts(5)
+                    .passwordExpiry(90)
+                    .minPasswordLength(8)
+                    .requireUppercase(true)
+                    .requireNumbers(true)
+                    .requireSpecialChars(true)
+                    .preventPasswordReuse(true)
+                    .backupFrequency("daily")
+                    .backupTime("02:00")
+                    .backupRetentionPeriod(30)
+                    .highPrioritySla(4)
+                    .mediumPrioritySla(24)
+                    .build();
+            return save(defaultSetting);
+        }
+
+        return list.get(0);
     }
 
     public SystemSetting save(SystemSetting setting) {
 
+        // Touch repo compile
         return entityManager.merge(setting);
     }
 }

@@ -20,15 +20,21 @@ public interface SystemConfigurationService {
 
     SystemConfigurationDTO getBackup();
 
+    SystemConfigurationDTO updateBackup(SystemConfigurationDTO dto);
+
     void triggerBackup();
 
     List<SystemConfigurationDTO> getWorkflows();
 
+    SystemConfigurationDTO updateWorkflows(SystemConfigurationDTO dto);
+
     Object getIntegrations();
 
-    void sendTestEmail(String email);
+    SystemConfigurationDTO updateIntegrations(SystemConfigurationDTO dto);
 
-    void sendTestSms(String mobile);
+    void sendTestEmail(java.util.Map<String, String> payload);
+
+    void sendTestSms(java.util.Map<String, String> payload);
 
     Object updatePayment(String provider,
                          SystemConfigurationDTO dto);
